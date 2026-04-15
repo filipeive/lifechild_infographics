@@ -19,9 +19,13 @@ import {
   Locale,
   LocalizedText,
   MetricIcon,
+  ReportType,
   ThemeMode,
   dashboards as initialDashboards,
   getLocalizedText,
+  globalStats,
+  reportTypeLabels,
+  quarterLabels,
 } from '@/lib/index';
 
 const cloneDashboardList = (value: CountryDashboard[]) =>
@@ -206,6 +210,7 @@ const Dashboard: React.FC = () => {
   );
 
   const isComparisonView = activeView === COMPARE_VIEW_ID;
+  const hasMultipleYears = selectedDashboard.years.length > 1;
 
   const selectedYear = useMemo(() => {
     if (isComparisonView) {
@@ -228,16 +233,36 @@ const Dashboard: React.FC = () => {
       return;
     }
 
+    if (isComparisonView && !hasMultipleYears) {
+      setActiveView(selectedDashboard.years[0]?.id ?? '');
+      return;
+    }
+
     if (!isComparisonView && !selectedDashboard.years.some((item) => item.id === activeView)) {
       setActiveView(selectedDashboard.years[0]?.id ?? '');
     }
-  }, [selectedDashboard, activeView, isComparisonView]);
+  }, [selectedDashboard, activeView, isComparisonView, hasMultipleYears]);
 
   if (!selectedDashboard || !selectedYear) {
     return null;
   }
 
   const copy = selectedDashboard.copy;
+  // ── Layout flags ────────────────────────────────────────────────────────────
+  // singleSchoolCampus flag wins when set; otherwise fall back to school count
+  const isSingleSchool =
+    selectedYear.singleSchoolCampus === true || selectedYear.schools.length <= 1;
+  const hasMultipleSchools = !isSingleSchool;
+  const showCombinedSection = hasMultipleSchools && Boolean(selectedYear.combinedMetrics?.length);
+  const combinedMetrics = selectedYear.combinedMetrics ?? [];
+  const showComparisonChart =
+    selectedYear.comparisonSeries.length > 1 ||
+    (selectedYear.comparisonShowEnd &&
+      selectedYear.comparisonSeries.some((series) => typeof series.end === 'number'));
+  const yearSelectValue = isComparisonView ? COMPARE_VIEW_ID : selectedYear.id;
+
+  // ── Global stats source ─────────────────────────────────────────────────────
+  const activeGlobalStats = selectedDashboard.globalStatsOverride ?? globalStats;
   const t = {
     children: getLocalizedText(copy.children, lang),
     start: getLocalizedText(copy.start, lang),
@@ -386,7 +411,7 @@ const Dashboard: React.FC = () => {
 
               <div>
                 <p className="readable-label text-xs font-semibold mb-2">{getLocalizedText(copy.yearLabel, lang)}</p>
-                <Select value={selectedYear.id} onValueChange={setActiveView}>
+                <Select value={yearSelectValue} onValueChange={setActiveView}>
                   <SelectTrigger className="panel-field">
                     <SelectValue />
                   </SelectTrigger>
@@ -396,6 +421,11 @@ const Dashboard: React.FC = () => {
                         {year.label}
                       </SelectItem>
                     ))}
+                    {hasMultipleYears ? (
+                      <SelectItem value={COMPARE_VIEW_ID}>
+                        {getLocalizedText(compareLabel, lang)}
+                      </SelectItem>
+                    ) : null}
                   </SelectContent>
                 </Select>
               </div>
@@ -637,10 +667,110 @@ const Dashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* ── Year editor section ─────────────────────────────── */}
                 <div className="rounded-2xl border border-border/60 bg-background/50 p-3 space-y-4">
-                  <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">
-                    {lang === 'pt' ? 'Ano atual' : 'Current year'} · {selectedYear.label}
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">
+                      {lang === 'pt' ? 'Ano atual' : 'Current year'} · {selectedYear.label}
+                    </p>
+                    {/* single-school badge */}
+                    {(selectedYear.singleSchoolCampus === true || selectedYear.schools.length <= 1) && (
+                      <span className="text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full"
+                        style={{ background: 'rgba(245,197,24,0.15)', color: '#F5C518' }}>
+                        {lang === 'pt' ? '1 escola' : '1 school'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Report type */}
+                  <div>
+                    <p className="text-xs text-foreground/55 mb-1">
+                      {lang === 'pt' ? 'Tipo de relatório' : 'Report type'}
+                    </p>
+                    <Select
+                      value={selectedYear.reportType ?? 'annual'}
+                      onValueChange={(value) =>
+                        updateCurrentYear((year) => ({ ...year, reportType: value as ReportType }))
+                      }
+                    >
+                      <SelectTrigger className="panel-field">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(['annual', 'quarterly', 'midyear'] as ReportType[]).map((rt) => (
+                          <SelectItem key={rt} value={rt}>
+                            {getLocalizedText(reportTypeLabels[rt], lang)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Quarter picker — only when quarterly */}
+                  {selectedYear.reportType === 'quarterly' && (
+                    <div>
+                      <p className="text-xs text-foreground/55 mb-1">
+                        {lang === 'pt' ? 'Trimestre' : 'Quarter'}
+                      </p>
+                      <Select
+                        value={String(selectedYear.quarter ?? 1)}
+                        onValueChange={(value) =>
+                          updateCurrentYear((year) => ({ ...year, quarter: Number(value) as 1 | 2 | 3 | 4 }))
+                        }
+                      >
+                        <SelectTrigger className="panel-field">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {([1, 2, 3, 4] as const).map((q) => (
+                            <SelectItem key={q} value={String(q)}>
+                              {getLocalizedText(quarterLabels[q], lang)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {/* Single-school-campus toggle */}
+                  <div className="flex items-center justify-between rounded-xl bg-background/40 px-3 py-2.5">
+                    <div>
+                      <p className="text-xs font-semibold text-foreground/80">
+                        {lang === 'pt' ? 'Campus com 1 escola' : 'Single-school campus'}
+                      </p>
+                      <p className="text-[10px] text-foreground/40 mt-0.5">
+                        {lang === 'pt'
+                          ? 'Força layout de 1 coluna e oculta Visão Combinada'
+                          : 'Forces 1-column layout and hides Combined View'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(selectedYear.singleSchoolCampus)}
+                      onClick={() =>
+                        updateCurrentYear((year) => ({
+                          ...year,
+                          singleSchoolCampus: !year.singleSchoolCampus,
+                        }))
+                      }
+                      className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ml-3"
+                      style={{
+                        background: selectedYear.singleSchoolCampus
+                          ? '#F5C518'
+                          : 'color-mix(in srgb, var(--foreground), transparent 85%)',
+                      }}
+                    >
+                      <span
+                        className="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                        style={{
+                          transform: selectedYear.singleSchoolCampus ? 'translateX(24px)' : 'translateX(4px)',
+                        }}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Schools */}
                   {selectedYear.schools.map((school) => (
                     <div key={school.id} className="rounded-xl border border-border/50 p-3 space-y-3">
                       <div>
@@ -880,31 +1010,62 @@ const Dashboard: React.FC = () => {
               <ImpactBanner dashboard={selectedDashboard} lang={lang} />
 
               <div className="flex gap-2 mt-10 mb-6 flex-wrap">
-                {selectedDashboard.years.map((year) => (
+                {selectedDashboard.years.map((year) => {
+                  const rtLabel = getLocalizedText(reportTypeLabels[year.reportType ?? 'annual'], lang);
+                  const qLabel = year.reportType === 'quarterly' && year.quarter
+                    ? ` · ${getLocalizedText(quarterLabels[year.quarter], lang)}`
+                    : '';
+                  const isSingle = year.singleSchoolCampus === true || year.schools.length <= 1;
+                  return (
+                    <button
+                      key={year.id}
+                      onClick={() => setActiveView(year.id)}
+                      className="px-5 py-2 rounded-full text-sm font-bold transition-all duration-200 flex items-center gap-2"
+                      style={{
+                        background: activeView === year.id ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
+                        color: activeView === year.id ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
+                        border: activeView === year.id ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
+                      }}
+                    >
+                      {year.label}
+                      {/* report-type badge */}
+                      <span
+                        className="hidden md:inline text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full"
+                        style={{
+                          background: activeView === year.id ? 'rgba(255,255,255,0.18)' : 'color-mix(in srgb, var(--foreground), transparent 88%)',
+                          color: activeView === year.id ? 'rgba(255,255,255,0.85)' : 'color-mix(in srgb, var(--foreground), transparent 40%)',
+                        }}
+                      >
+                        {rtLabel}{qLabel}
+                      </span>
+                      {/* single-school badge */}
+                      {isSingle && (
+                        <span
+                          className="hidden md:inline text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full"
+                          style={{
+                            background: activeView === year.id ? 'rgba(255,200,80,0.25)' : 'rgba(245,197,24,0.12)',
+                            color: activeView === year.id ? '#F5C518' : '#F5C518aa',
+                          }}
+                        >
+                          {lang === 'pt' ? '1 escola' : '1 school'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {hasMultipleYears ? (
                   <button
-                    key={year.id}
-                    onClick={() => setActiveView(year.id)}
+                    onClick={() => setActiveView(COMPARE_VIEW_ID)}
                     className="px-5 py-2 rounded-full text-sm font-bold transition-all duration-200"
                     style={{
-                      background: activeView === year.id ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
-                      color: activeView === year.id ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
-                      border: activeView === year.id ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
+                      background: isComparisonView ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
+                      color: isComparisonView ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
+                      border: isComparisonView ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
                     }}
                   >
-                    {year.label}
+                    {getLocalizedText(compareLabel, lang)}
                   </button>
-                ))}
-                <button
-                  onClick={() => setActiveView(COMPARE_VIEW_ID)}
-                  className="px-5 py-2 rounded-full text-sm font-bold transition-all duration-200"
-                  style={{
-                    background: isComparisonView ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
-                    color: isComparisonView ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
-                    border: isComparisonView ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
-                  }}
-                >
-                  {getLocalizedText(compareLabel, lang)}
-                </button>
+                ) : null}
               </div>
 
               <AnimatePresence mode="wait">
@@ -915,7 +1076,7 @@ const Dashboard: React.FC = () => {
                   exit={{ opacity: 0, x: -18 }}
                   transition={{ duration: 0.35 }}
                 >
-                  {isComparisonView ? (
+                  {isComparisonView && hasMultipleYears ? (
                     <>
                       <div className="flex items-center gap-3 mb-5">
                         <span className="editorial-kicker text-xs">
@@ -986,11 +1147,7 @@ const Dashboard: React.FC = () => {
                         <div className="flex-1 h-px editorial-rule" />
                       </div>
 
-                      <div
-                        className={`grid gap-8 ${
-                          selectedYear.schools.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
-                        }`}
-                      >
+                      <div className={`grid gap-8 ${hasMultipleSchools ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
                         {selectedYear.schools.map((school) => (
                           <div key={school.id} className="min-w-0">
                             <div className="flex items-center gap-3 mb-5">
@@ -1032,7 +1189,7 @@ const Dashboard: React.FC = () => {
                         ))}
                       </div>
 
-                      {selectedYear.combinedMetrics?.length ? (
+                      {showCombinedSection ? (
                         <>
                           <div className="flex items-center gap-3 mb-5">
                             <span className="editorial-kicker text-xs">
@@ -1041,15 +1198,15 @@ const Dashboard: React.FC = () => {
                             <div className="flex-1 h-px editorial-rule" />
                           </div>
 
-                          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-5 mb-8">
+                          <div className={`grid gap-5 mb-8 ${showComparisonChart ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px]' : 'grid-cols-1'}`}>
                             <div
                               className={`grid gap-5 ${
-                                selectedYear.combinedMetrics.length > 1
+                                combinedMetrics.length > 1
                                   ? 'grid-cols-1 md:grid-cols-2'
                                   : 'grid-cols-1'
                               }`}
                             >
-                              {selectedYear.combinedMetrics.map((metric, index) => (
+                              {combinedMetrics.map((metric, index) => (
                                 <NutritionCard
                                   key={metric.id}
                                   title={getLocalizedText(metric.label, lang)}
@@ -1069,21 +1226,23 @@ const Dashboard: React.FC = () => {
                               ))}
                             </div>
 
-                            <ComparisonChart
-                              title={getLocalizedText(selectedYear.comparisonTitle, lang)}
-                              data={selectedYear.comparisonSeries.map((series) => ({
-                                name: getLocalizedText(series.name, lang),
-                                inicio: series.start,
-                                fim: series.end,
-                                color: series.color,
-                              }))}
-                              showEnd={selectedYear.comparisonShowEnd}
-                              delay={0.3}
-                              t={t}
-                            />
+                            {showComparisonChart ? (
+                              <ComparisonChart
+                                title={getLocalizedText(selectedYear.comparisonTitle, lang)}
+                                data={selectedYear.comparisonSeries.map((series) => ({
+                                  name: getLocalizedText(series.name, lang),
+                                  inicio: series.start,
+                                  fim: series.end,
+                                  color: series.color,
+                                }))}
+                                showEnd={selectedYear.comparisonShowEnd}
+                                delay={0.3}
+                                t={t}
+                              />
+                            ) : null}
                           </div>
                         </>
-                      ) : (
+                      ) : showComparisonChart ? (
                         <>
                           <div className="flex items-center gap-3 mb-5">
                             <span className="editorial-kicker text-xs">
@@ -1104,7 +1263,7 @@ const Dashboard: React.FC = () => {
                             t={t}
                           />
                         </>
-                      )}
+                      ) : null}
                     </>
                   )}
                 </motion.div>
@@ -1113,7 +1272,7 @@ const Dashboard: React.FC = () => {
               <GlobalContext
                 lang={lang}
                 t={t}
-                stats={selectedDashboard.globalStats}
+                stats={activeGlobalStats}
               />
 
               <footer className="mt-16 pt-8 border-t border-foreground/8">

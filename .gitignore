@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-electron/
+build/
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# IDEs and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Project specific
+nutrition_dashboard_v2/node_modules/
+nutrition_dashboard_v2/dist/
+assets/exports/*.pdf
+assets/exports/*.png
+assets/exports/*.jpg
+assets/reference/nutrition_dashboard_v2.zip
