@@ -1,0 +1,277 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+==========================================================================
+【AI HANDOVER NOTE】
+1. DESIGN PHILOSOPHY:
+   - Humanitarian Data Storytelling: This design system replicates UNICEF's authoritative, impact-driven visual language for NGO nutrition dashboards
+   - Dark Canvas Methodology: Deep charcoal/black backgrounds (#0A0A0A) create dramatic contrast for vibrant data visualizations, making statistics emotionally impactful
+   - Life Child Brand Integration: Warm coral orange (#FF6B4A) from the logo becomes the primary brand accent, complemented by UNICEF's semantic color system (yellow for stunting, red for wasting, blue for overweight)
+   - Radial Data Architecture: Arc/circular charts as hero elements, inspired by UNICEF's 2025 malnutrition reports, with large bold numbers (60-120px) as primary visual anchors
+   - Why this approach: Combines Life Child's warm, child-centered brand identity with the professional gravitas of UN agency reporting standards, ensuring credibility while maintaining organizational warmth
+
+2. TYPOGRAPHY:
+   - Montserrat (Sans): Geometric humanist typeface matching UNICEF's visual language—clean, modern, highly legible at large display sizes (800 weight for hero numbers), warm enough to align with Life Child's approachable brand personality
+   - IBM Plex Mono: Technical precision for data tables, percentages, and statistical annotations—maintains readability in dense information displays while providing visual rhythm contrast to rounded sans
+
+3. COLOR SYSTEM:
+   - Brand Core: Coral Orange (Hue 15°, oklch(0.68 0.18 15)) derived from Life Child logo—maps to --primary for CTAs, --accent for data highlights, --ring for focus states
+   - Semantic Nutrition Colors: Yellow (Hue 85°) for stunting data, Red (Hue 12°) for wasting/severe malnutrition, Blue (Hue 240°) for overweight categories—directly replicating UNICEF's color-coding system
+   - Dark Foundation: Near-black background (L=0.12) with subtle warm undertone (Hue 30°) to soften pure black harshness, maintaining Life Child's warmth
+   - Contrast Strategy: Light mode uses warm off-white (L=0.98) for accessibility in printed reports; dark mode is primary interface with high-contrast white text (L=0.98) for readability
+   - Chart Colors: Five-step palette using Life Child's coral orange as chart-1, complemented by earth tones (brown, tan) and UNICEF semantic colors for multi-dataset visualizations
+
+4. USAGE GUIDE:
+   - Layout: Full-width dashboard with modular Bento-style cards for each nutrition category (Stunting, Moderate Malnutrition, Severe, Overweight)
+   - Hero Data Pattern: Each card features large display numbers (--primary color, 800 weight Montserrat) with arc chart backgrounds, child silhouette icons, and secondary statistics in muted foreground
+   - Effects: Subtle rim-light on card borders (1px oklch(0.35 0.05 30)) for depth, no glassmorphism to maintain UNICEF's flat, print-ready aesthetic
+   - Responsive: Mobile-first with stacked cards, maintaining large number hierarchy even on small screens
+   - Accessibility: WCAG AAA contrast ratios for all text on dark backgrounds, semantic HTML for screen readers, Portuguese language support
+   - Special Rules: Use --chart-1 (coral) for Life Child-specific data, --chart-2 (yellow) for stunting, --chart-3 (red) for wasting, --chart-4 (blue) for overweight to maintain visual consistency with UNICEF standards
+==========================================================================
+*/
+
+:root {
+  /* Typography */
+  --font-sans: Montserrat, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: IBM Plex Mono, 'Courier New', monospace;
+  
+  /* Radius */
+  --radius: 0.5rem;
+
+  /* Core UI Tokens */
+  --background: oklch(0.98 0.01 30);
+  --foreground: oklch(0.15 0.02 30);
+  --card: oklch(0.96 0.01 30);
+  --card-foreground: oklch(0.15 0.02 30);
+  --popover: oklch(0.98 0.01 30);
+  --popover-foreground: oklch(0.15 0.02 30);
+  --primary: oklch(0.68 0.18 15);
+  --primary-foreground: oklch(0.98 0.01 30);
+  --secondary: oklch(0.88 0.02 30);
+  --secondary-foreground: oklch(0.20 0.02 30);
+  --muted: oklch(0.92 0.01 30);
+  --muted-foreground: oklch(0.45 0.02 30);
+  --accent: oklch(0.72 0.16 15);
+  --accent-foreground: oklch(0.98 0.01 30);
+  --destructive: oklch(0.58 0.22 12);
+  --destructive-foreground: oklch(0.98 0.01 30);
+  --border: oklch(0.88 0.01 30);
+  --input: oklch(0.88 0.01 30);
+  --ring: oklch(0.68 0.18 15);
+  
+  /* Chart Tokens */
+  --chart-1: oklch(0.68 0.18 15);
+  --chart-2: oklch(0.78 0.15 85);
+  --chart-3: oklch(0.58 0.22 12);
+  --chart-4: oklch(0.58 0.18 240);
+  --chart-5: oklch(0.52 0.12 30);
+  
+  /* Sidebar Tokens */
+  --sidebar: oklch(0.96 0.01 30);
+  --sidebar-foreground: oklch(0.20 0.02 30);
+  --sidebar-primary: oklch(0.68 0.18 15);
+  --sidebar-primary-foreground: oklch(0.98 0.01 30);
+  --sidebar-accent: oklch(0.88 0.02 30);
+  --sidebar-accent-foreground: oklch(0.20 0.02 30);
+  --sidebar-border: oklch(0.88 0.01 30);
+  --sidebar-ring: oklch(0.68 0.18 15);
+  --text-soft: color-mix(in srgb, var(--foreground), transparent 22%);
+  --text-muted-strong: color-mix(in srgb, var(--foreground), transparent 32%);
+  --text-muted: color-mix(in srgb, var(--foreground), transparent 42%);
+  --text-faint: color-mix(in srgb, var(--foreground), transparent 58%);
+  --panel-surface: color-mix(in srgb, var(--card), transparent 10%);
+  --panel-field: color-mix(in srgb, var(--background), white 18%);
+}
+
+.dark {
+  --background: oklch(0.12 0.01 30);
+  --foreground: oklch(0.98 0.01 30);
+  --card: oklch(0.16 0.01 30);
+  --card-foreground: oklch(0.98 0.01 30);
+  --popover: oklch(0.14 0.01 30);
+  --popover-foreground: oklch(0.98 0.01 30);
+  --primary: oklch(0.72 0.20 15);
+  --primary-foreground: oklch(0.12 0.01 30);
+  --secondary: oklch(0.25 0.02 30);
+  --secondary-foreground: oklch(0.92 0.01 30);
+  --muted: oklch(0.22 0.01 30);
+  --muted-foreground: oklch(0.65 0.02 30);
+  --accent: oklch(0.75 0.18 15);
+  --accent-foreground: oklch(0.12 0.01 30);
+  --destructive: oklch(0.62 0.24 12);
+  --destructive-foreground: oklch(0.98 0.01 30);
+  --border: oklch(0.28 0.01 30);
+  --input: oklch(0.28 0.01 30);
+  --ring: oklch(0.72 0.20 15);
+  
+  /* Chart Tokens */
+  --chart-1: oklch(0.72 0.20 15);
+  --chart-2: oklch(0.82 0.18 85);
+  --chart-3: oklch(0.62 0.24 12);
+  --chart-4: oklch(0.65 0.20 240);
+  --chart-5: oklch(0.58 0.14 30);
+  
+  /* Sidebar Tokens */
+  --sidebar: oklch(0.14 0.01 30);
+  --sidebar-foreground: oklch(0.92 0.01 30);
+  --sidebar-primary: oklch(0.72 0.20 15);
+  --sidebar-primary-foreground: oklch(0.12 0.01 30);
+  --sidebar-accent: oklch(0.25 0.02 30);
+  --sidebar-accent-foreground: oklch(0.92 0.01 30);
+  --sidebar-border: oklch(0.28 0.01 30);
+  --sidebar-ring: oklch(0.72 0.20 15);
+  --text-soft: color-mix(in srgb, var(--foreground), transparent 12%);
+  --text-muted-strong: color-mix(in srgb, var(--foreground), transparent 20%);
+  --text-muted: color-mix(in srgb, var(--foreground), transparent 30%);
+  --text-faint: color-mix(in srgb, var(--foreground), transparent 46%);
+  --panel-surface: color-mix(in srgb, var(--card), transparent 6%);
+  --panel-field: color-mix(in srgb, var(--background), black 18%);
+}
+
+@theme inline {
+  /* Shadcn Core Mapping */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Charts Mapping */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar Mapping */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Typography */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* Radius */
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply scroll-smooth antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans min-h-screen;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+
+  code, pre {
+    @apply font-mono;
+  }
+
+  ::selection {
+    @apply bg-primary/20 text-primary;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/40;
+  }
+}
+
+@layer components {
+  .readable-eyebrow {
+    color: var(--text-muted);
+  }
+
+  .readable-meta {
+    color: var(--text-faint);
+  }
+
+  .readable-copy {
+    color: var(--text-soft);
+  }
+
+  .readable-label {
+    color: var(--text-muted-strong);
+  }
+
+  .editorial-kicker {
+    color: var(--text-muted);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+
+  .editorial-title {
+    color: var(--foreground);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  .editorial-subtitle {
+    color: var(--text-soft);
+    line-height: 1.45;
+  }
+
+  .editorial-rule {
+    background: color-mix(in srgb, var(--foreground), transparent 88%);
+  }
+
+  .editorial-note {
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  .panel-surface {
+    background: var(--panel-surface);
+  }
+
+  .panel-field {
+    background: var(--panel-field);
+  }
+}
