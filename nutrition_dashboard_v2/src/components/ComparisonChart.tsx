@@ -11,13 +11,18 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
+import {
+  LocalizedText,
+  Locale,
+  getLocalizedText,
+} from '@/lib/index';
 
 interface ComparisonChartProps {
   title: string;
   data: {
-    name: string;
-    inicio: number;
-    fim?: number;
+    name: LocalizedText;
+    start: number;
+    end?: number;
     color: string;
   }[];
   showEnd?: boolean;
@@ -27,6 +32,7 @@ interface ComparisonChartProps {
     end: string;
     comparative: string;
   };
+  lang: Locale;
 }
 
 const CustomTooltip = ({
@@ -53,11 +59,11 @@ const CustomTooltip = ({
   return null;
 };
 
-const ComparisonChart: React.FC<ComparisonChartProps> = ({ title, data, showEnd = true, delay = 0, t }) => {
+const ComparisonChart: React.FC<ComparisonChartProps> = ({ title, data, showEnd = true, delay = 0, t, lang }) => {
   const chartData = data.map((d) => ({
-    name: d.name,
-    [t.start]: d.inicio,
-    ...(showEnd && d.fim !== undefined ? { [t.end]: d.fim } : {}),
+    name: getLocalizedText(d.name, lang),
+    [t.start]: d.start,
+    ...(showEnd && d.end !== undefined ? { [t.end]: d.end } : {}),
   }));
 
   const startColor = '#FF6B4A';

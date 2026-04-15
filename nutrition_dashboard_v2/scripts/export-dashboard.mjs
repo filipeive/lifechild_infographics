@@ -88,7 +88,9 @@ const run = async () => {
         deviceScaleFactor: 2,
       });
 
-      const url = `${baseUrl}/?exportMode=1&country=${encodeURIComponent(country)}&view=${encodeURIComponent(view)}&lang=${encodeURIComponent(lang)}&theme=${encodeURIComponent(theme)}&format=${encodeURIComponent(format)}#/`;
+      // Handle base path /lifechild_infographics/
+      const basePath = '/lifechild_infographics';
+      const url = `${baseUrl}${basePath}/?exportMode=1&country=${encodeURIComponent(country)}&view=${encodeURIComponent(view)}&lang=${encodeURIComponent(lang)}&theme=${encodeURIComponent(theme)}&format=${encodeURIComponent(format)}#/`;
 
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-export-ready="true"]');

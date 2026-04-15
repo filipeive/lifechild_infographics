@@ -41,7 +41,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({
 }) => {
   const hasImprovement = endPct !== undefined && endPct < startPct;
   const improvement = endPct !== undefined ? ((startPct - endPct) / startPct) * 100 : 0;
-  const chartSize = compact ? 108 : 130;
+  const chartSize = compact ? 100 : 115;
   const chartStroke = compact ? 10 : 12;
 
   return (
@@ -49,9 +49,8 @@ const NutritionCard: React.FC<NutritionCardProps> = ({
       initial={{ opacity: 0, y: 32 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-      className={`rounded-2xl ${compact ? 'p-4 gap-3' : 'p-6 gap-4'} flex flex-col relative overflow-hidden`}
+      className={`rounded-2xl ${compact ? 'p-3 gap-3' : 'p-4 gap-4'} flex flex-col relative overflow-hidden bg-card/60 backdrop-blur-md`}
       style={{
-        background: 'rgba(var(--card), 0.5)',
         border: `1px solid ${color}30`,
         boxShadow: `0 4px 32px ${color}15`,
       }}

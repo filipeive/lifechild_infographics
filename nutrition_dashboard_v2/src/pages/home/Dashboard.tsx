@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, Globe, Loader2, Moon, Sun } from 'lucide-react';
+import { Download, Globe, Loader2, Moon, Settings, Sun, X, ArrowUpRight } from 'lucide-react';
 import NutritionCard from '@/components/NutritionCard';
 import ComparisonChart from '@/components/ComparisonChart';
 import GlobalContext from '@/components/GlobalContext';
@@ -78,11 +78,8 @@ const exportOptions: { value: ExportFormat; label: string }[] = [
   { value: 'jpg', label: 'JPG' },
 ];
 
-const DotGridBg: React.FC = () => (
-  <div
-    className="absolute inset-0 pointer-events-none overflow-hidden opacity-[0.035] dark:opacity-[0.035] light:opacity-[0.1]"
-    aria-hidden
-  >
+const DotGridBg: React.FC<{ opacity?: string }> = ({ opacity = 'opacity-[0.035]' }) => (
+  <div className={`absolute inset-0 pointer-events-none overflow-hidden ${opacity}`} aria-hidden>
     <svg width="100%" height="100%">
       <defs>
         <pattern id="dots" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
@@ -96,50 +93,60 @@ const DotGridBg: React.FC = () => (
 
 const logoSrc = `${import.meta.env.BASE_URL}lifechild-logo.png`;
 const COMPARE_VIEW_ID = 'compare-years';
-const EXPORT_SERVICE_URL = 'http://127.0.0.1:4318';
+const EXPORT_SERVICE_URL =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5173')
+    ? 'http://127.0.0.1:4318'
+    : '/lifechild_export';
 
 const ImpactBanner: React.FC<{ dashboard: CountryDashboard; lang: Locale }> = ({ dashboard, lang }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.97 }}
     animate={{ opacity: 1, scale: 1 }}
     transition={{ delay: 0.1, duration: 0.7 }}
-    className="rounded-2xl p-6 md:p-8 relative overflow-hidden"
+    className="rounded-3xl p-6 md:p-10 relative overflow-hidden shadow-2xl"
     style={{
-      background: 'linear-gradient(135deg, rgba(255,107,74,0.18) 0%, rgba(255,107,74,0.06) 60%, rgba(34,197,94,0.10) 100%)',
-      border: '1px solid rgba(255,107,74,0.30)',
+      background: 'linear-gradient(135deg, rgba(255,107,74,0.22) 0%, rgba(255,107,74,0.08) 60%, rgba(34,197,94,0.12) 100%)',
+      border: '1px solid rgba(255,107,74,0.40)',
     }}
   >
-    <DotGridBg />
-    <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-6 md:gap-12">
+    <DotGridBg opacity="opacity-[0.05]" />
+    <div className="relative z-10 flex flex-col xl:flex-row xl:items-center gap-8 xl:gap-16">
       <div className="flex-shrink-0">
-        <p className="editorial-kicker text-xs mb-1">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-2">
           {getLocalizedText(dashboard.impact.eyebrow, lang)}
         </p>
-        <div className="flex items-baseline gap-3">
-          <span className="text-7xl md:text-8xl font-black leading-none" style={{ color: '#22c55e', fontFamily: 'Montserrat, sans-serif' }}>
+        <div className="flex items-baseline gap-4">
+          <span className="text-8xl md:text-9xl font-black leading-none bg-gradient-to-br from-[#22c55e] to-[#16a34a] bg-clip-text text-transparent" style={{ fontFamily: 'Montserrat, sans-serif' }}>
             {dashboard.impact.value}
           </span>
-          <span className="readable-copy text-base font-semibold leading-tight max-w-[180px]">
-            {getLocalizedText(dashboard.impact.description, lang)}
-          </span>
+          <div className="flex flex-col">
+             <span className="text-xl md:text-2xl font-black leading-[1.1] max-w-[220px]">
+               {getLocalizedText(dashboard.impact.description, lang)}
+             </span>
+             <p className="text-xs font-medium opacity-50 mt-3 max-w-[280px]">
+               {getLocalizedText(dashboard.impact.footnote, lang)}
+             </p>
+          </div>
         </div>
-        <p className="editorial-note text-xs mt-2">
-          {getLocalizedText(dashboard.impact.footnote, lang)}
-        </p>
       </div>
 
-      <div className="hidden md:block w-px self-stretch bg-foreground/10" />
+      <div className="hidden xl:block w-px h-24 bg-foreground/10" />
 
-      <div className="grid grid-cols-2 gap-4 flex-1">
-        {dashboard.impact.stats.map((stat) => (
-          <div key={`${stat.value}-${stat.color}`} className="flex flex-col">
-            <span className="text-2xl font-black leading-none" style={{ color: stat.color, fontFamily: 'Montserrat, sans-serif' }}>
-              {stat.value}
-              {stat.unit ? (
-                <span className="text-base font-semibold"> {getLocalizedText(stat.unit, lang)}</span>
-              ) : null}
-            </span>
-            <span className="readable-label text-xs mt-1">{getLocalizedText(stat.label, lang)}</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 flex-1">
+        {dashboard.impact.stats.map((stat, i) => (
+          <div key={i} className="group flex flex-col p-4 rounded-2xl bg-foreground/[0.03] border border-foreground/[0.05] hover:bg-foreground/[0.06] transition-colors">
+            <div className="flex items-baseline gap-1 mb-1">
+              <span className="text-3xl font-black tracking-tight" style={{ color: stat.color }}>{stat.value}</span>
+              {stat.unit && <span className="text-[10px] font-black opacity-30 uppercase">{getLocalizedText(stat.unit, lang)}</span>}
+            </div>
+            <p className="text-[9px] font-black opacity-40 uppercase tracking-widest leading-tight">
+              {getLocalizedText(stat.label, lang)}
+            </p>
+            <div className="mt-4 flex items-center gap-1 text-[9px] font-bold text-green-500/80">
+               <ArrowUpRight size={10} />
+               <span>ACTUALIZADO</span>
+            </div>
           </div>
         ))}
       </div>
@@ -148,38 +155,21 @@ const ImpactBanner: React.FC<{ dashboard: CountryDashboard; lang: Locale }> = ({
 );
 
 const buildYearSummaryMetric = (year: CountryDashboard['years'][number]) => {
-  if (year.combinedMetrics?.[0]) {
-    return year.combinedMetrics[0];
-  }
-
+  if (year.combinedMetrics?.[0]) return year.combinedMetrics[0];
   return year.schools[0]?.metrics[0];
 };
 
 const totalStudentsForYear = (year: CountryDashboard['years'][number]) =>
   year.schools.reduce((sum, school) => sum + school.totalStudents, 0);
 
-const compareLabel: LocalizedText = {
-  pt: 'Comparar Anos',
-  en: 'Compare Years',
-};
+const compareLabel: LocalizedText = { pt: 'Comparar Anos', en: 'Compare Years' };
 
 const getUrlConfig = () => {
-  if (typeof window === 'undefined') {
-    return {
-      exportMode: false,
-      country: null as string | null,
-      view: null as string | null,
-      lang: null as Locale | null,
-      theme: null as ThemeMode | null,
-      format: null as ExportFormat | null,
-    };
-  }
-
+  if (typeof window === 'undefined') return { exportMode: false, country: null, view: null, lang: null, theme: null, format: null };
   const params = new URLSearchParams(window.location.search);
   const lang = params.get('lang');
   const theme = params.get('theme');
   const format = params.get('format');
-
   return {
     exportMode: params.get('exportMode') === '1',
     country: params.get('country'),
@@ -195,13 +185,13 @@ const Dashboard: React.FC = () => {
   const urlConfig = useMemo(() => getUrlConfig(), []);
   const [catalog, setCatalog] = useState<CountryDashboard[]>(cloneDashboardList(initialDashboards));
   const [selectedCountryId, setSelectedCountryId] = useState(urlConfig.country ?? initialDashboards[0]?.id ?? 'mozambique');
-  const [activeView, setActiveView] = useState(urlConfig.view ?? initialDashboards[0]?.years[0]?.id ?? '2025');
   const [lang, setLang] = useState<Locale>((urlConfig.lang ?? 'pt') as Locale);
   const [theme, setTheme] = useState<ThemeMode>((urlConfig.theme ?? 'dark') as ThemeMode);
   const [format, setFormat] = useState<ExportFormat>((urlConfig.format ?? 'pdf') as ExportFormat);
   const [isExporting, setIsExporting] = useState(false);
   const [editorStatus, setEditorStatus] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const dashboardRef = useRef<HTMLDivElement>(null);
 
   const selectedDashboard = useMemo(
@@ -209,59 +199,29 @@ const Dashboard: React.FC = () => {
     [catalog, selectedCountryId],
   );
 
+  const [activeView, setActiveView] = useState<string>(selectedDashboard.years[0]?.id || '');
   const isComparisonView = activeView === COMPARE_VIEW_ID;
   const hasMultipleYears = selectedDashboard.years.length > 1;
 
   const selectedYear = useMemo(() => {
-    if (isComparisonView) {
-      return selectedDashboard?.years[0];
-    }
-
+    if (isComparisonView) return selectedDashboard?.years[0];
     return selectedDashboard?.years.find((item) => item.id === activeView) ?? selectedDashboard?.years[0];
   }, [selectedDashboard, activeView, isComparisonView]);
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    if (theme === 'dark') document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
   }, [theme]);
 
-  useEffect(() => {
-    if (!selectedDashboard) {
-      return;
-    }
-
-    if (isComparisonView && !hasMultipleYears) {
-      setActiveView(selectedDashboard.years[0]?.id ?? '');
-      return;
-    }
-
-    if (!isComparisonView && !selectedDashboard.years.some((item) => item.id === activeView)) {
-      setActiveView(selectedDashboard.years[0]?.id ?? '');
-    }
-  }, [selectedDashboard, activeView, isComparisonView, hasMultipleYears]);
-
-  if (!selectedDashboard || !selectedYear) {
-    return null;
-  }
+  if (!selectedDashboard) return null;
+  const currentYear = selectedYear || selectedDashboard.years[0];
+  if (!currentYear) return null;
 
   const copy = selectedDashboard.copy;
-  // ── Layout flags ────────────────────────────────────────────────────────────
-  // singleSchoolCampus flag wins when set; otherwise fall back to school count
-  const isSingleSchool =
-    selectedYear.singleSchoolCampus === true || selectedYear.schools.length <= 1;
+  const isSingleSchool = currentYear.singleSchoolCampus === true || currentYear.schools.length <= 1;
   const hasMultipleSchools = !isSingleSchool;
-  const showCombinedSection = hasMultipleSchools && Boolean(selectedYear.combinedMetrics?.length);
-  const combinedMetrics = selectedYear.combinedMetrics ?? [];
-  const showComparisonChart =
-    selectedYear.comparisonSeries.length > 1 ||
-    (selectedYear.comparisonShowEnd &&
-      selectedYear.comparisonSeries.some((series) => typeof series.end === 'number'));
-  const yearSelectValue = isComparisonView ? COMPARE_VIEW_ID : selectedYear.id;
-
-  // ── Global stats source ─────────────────────────────────────────────────────
+  const showCombinedSection = hasMultipleSchools && Boolean(currentYear.combinedMetrics?.length);
+  const yearSelectValue = isComparisonView ? COMPARE_VIEW_ID : currentYear.id;
   const activeGlobalStats = selectedDashboard.globalStatsOverride ?? globalStats;
   const t = {
     children: getLocalizedText(copy.children, lang),
@@ -275,1028 +235,313 @@ const Dashboard: React.FC = () => {
   };
 
   const updateSelectedDashboard = (updater: (dashboard: CountryDashboard) => CountryDashboard) => {
-    setCatalog((current) =>
-      current.map((item) => (item.id === selectedDashboard.id ? updater(item) : item)),
-    );
+    setCatalog((current) => current.map((item) => (item.id === selectedDashboard.id ? updater(item) : item)));
     setEditorStatus(lang === 'pt' ? 'Alterações aplicadas.' : 'Changes applied.');
   };
 
   const updateCurrentYear = (updater: (year: CountryDashboard['years'][number]) => CountryDashboard['years'][number]) => {
     updateSelectedDashboard((dashboard) => ({
       ...dashboard,
-      years: dashboard.years.map((year) => (year.id === selectedYear.id ? updater(year) : year)),
+      years: dashboard.years.map((year) => (year.id === currentYear.id ? updater(year) : year)),
     }));
   };
 
   const resetJsonChanges = () => {
-    const original =
-      originalDashboards.current.find((item) => item.id === selectedDashboard.id) ??
-      originalDashboards.current[0];
-
-    if (!original) {
-      return;
+    const original = originalDashboards.current.find((item) => item.id === selectedDashboard.id) ?? originalDashboards.current[0];
+    if (original) {
+      setCatalog((current) => current.map((item) => (item.id === selectedDashboard.id ? cloneDashboardList([original])[0] : item)));
+      setEditorStatus(lang === 'pt' ? 'Dados repostos.' : 'Data restored.');
     }
-
-    const restored = cloneDashboardList([original])[0];
-    setCatalog((current) =>
-      current.map((item) => (item.id === selectedDashboard.id ? restored : item)),
-    );
-    setSelectedCountryId(restored.id);
-    setEditorStatus(lang === 'pt' ? 'Dados repostos.' : 'Data restored.');
-    setExportError(null);
   };
 
   const exportDashboard = async () => {
     setIsExporting(true);
-    setEditorStatus(null);
     setExportError(null);
-
     try {
       const response = await fetch(`${EXPORT_SERVICE_URL}/export`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          country: selectedDashboard.id,
-          view: isComparisonView ? COMPARE_VIEW_ID : selectedYear.id,
-          lang,
-          theme,
-          format,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ country: selectedDashboard.id, view: isComparisonView ? COMPARE_VIEW_ID : currentYear.id, lang, theme, format }),
       });
-
       const payload = await response.json();
-
-      if (!response.ok) {
-        throw new Error(payload.error || 'Export service failed.');
-      }
-
-      if (payload.downloadUrl) {
-        window.open(payload.downloadUrl, '_blank', 'noopener,noreferrer');
-      }
-
-      setEditorStatus(
-        lang === 'pt'
-          ? `Ficheiro ${format.toUpperCase()} gerado: ${payload.fileName}`
-          : `${format.toUpperCase()} file generated: ${payload.fileName}`,
-      );
-    } catch (error) {
-      console.error('Export failed:', error);
-      setEditorStatus(null);
-      setExportError(
-        lang === 'pt'
-          ? `Falha ao gerar o ficheiro. Confirma se o serviço local está ativo com "npm run export:server". ${error instanceof Error ? error.message : ''}`.trim()
-          : `Failed to generate the file. Make sure the local service is running with "npm run export:server". ${error instanceof Error ? error.message : ''}`.trim(),
-      );
+      if (!response.ok) throw new Error(payload.error || 'Export failed.');
+      if (payload.downloadUrl) window.open(payload.downloadUrl, '_blank');
+      setEditorStatus(lang === 'pt' ? `Ficheiro ${format.toUpperCase()} gerado.` : `${format.toUpperCase()} file generated.`);
+    } catch (e) {
+      setExportError(lang === 'pt' ? 'Erro na exportação. Verifica se o serviço está ativo.' : 'Export error. check if service is running.');
     } finally {
       setIsExporting(false);
     }
   };
 
-  return (
-    <div
-      className="min-h-screen relative transition-colors duration-300"
-      style={{ background: 'var(--background)', fontFamily: 'Montserrat, sans-serif' }}
-    >
-      <DotGridBg />
+  const renderEditorContent = () => (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div>
+          <p className="text-[10px] font-bold opacity-40 uppercase tracking-widest mb-2">Painel de Controlo</p>
+          <Select value={selectedCountryId} onValueChange={setSelectedCountryId}>
+            <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {catalog.map((item) => (<SelectItem key={item.id} value={item.id}>{getLocalizedText(item.countryName, lang)}</SelectItem>))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className={`grid gap-6 items-start ${urlConfig.exportMode ? 'grid-cols-1' : 'xl:grid-cols-[320px_minmax(0,1fr)]'}`}>
-          {!urlConfig.exportMode ? (
-          <aside className="xl:sticky xl:top-6 rounded-3xl border border-border/60 panel-surface backdrop-blur-md p-5 shadow-[0_20px_80px_rgba(0,0,0,0.18)]">
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <div>
-                <p className="readable-eyebrow text-[10px] font-mono uppercase tracking-[0.25em]">
-                  {copy.orgTag}
-                </p>
-                <h2 className="text-lg font-black text-foreground">
-                  {getLocalizedText(copy.controlsTitle, lang)}
-                </h2>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setLang((prev) => (prev === 'pt' ? 'en' : 'pt'))}
-                  className="p-2 rounded-full bg-background border border-border hover:bg-primary/10 transition-colors text-foreground"
-                  aria-label="Toggle language"
-                >
-                  <Globe size={16} />
-                </button>
-                <button
-                  onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                  className="p-2 rounded-full bg-background border border-border hover:bg-primary/10 transition-colors text-foreground"
-                  aria-label="Toggle theme"
-                >
-                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                </button>
-              </div>
+        <Select value={yearSelectValue} onValueChange={setActiveView}>
+          <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {selectedDashboard.years.map((year) => (<SelectItem key={year.id} value={year.id}>{year.label}</SelectItem>))}
+            {hasMultipleYears && <SelectItem value={COMPARE_VIEW_ID}>{getLocalizedText(compareLabel, lang)}</SelectItem>}
+          </SelectContent>
+        </Select>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Select value={lang} onValueChange={(v) => setLang(v as Locale)}>
+            <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+            <SelectContent>{languageOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label[lang]}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
+            <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+            <SelectContent>{themeOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label[lang]}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+           <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
+            <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+            <SelectContent>{exportOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+          <button onClick={exportDashboard} disabled={isExporting} className="h-10 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+            {isExporting ? <Loader2 className="animate-spin" size={16} /> : <Download size={14} />}
+            OK
+          </button>
+        </div>
+      </div>
+
+      <div className="pt-6 border-t border-border/10 space-y-5 pb-10">
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-30">Configuração Regional</h3>
+        <div className="space-y-3">
+          <div>
+            <p className="text-[9px] font-bold opacity-40 uppercase mb-1">Localidade (PT / EN)</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Input value={selectedDashboard.copy.location.pt} onChange={e => updateSelectedDashboard(d => ({ ...d, copy: { ...d.copy, location: { ...d.copy.location, pt: e.target.value } } }))} className="bg-background/50 text-[11px]" />
+              <Input value={selectedDashboard.copy.location.en} onChange={e => updateSelectedDashboard(d => ({ ...d, copy: { ...d.copy, location: { ...d.copy.location, en: e.target.value } } }))} className="bg-background/50 text-[11px]" />
             </div>
+          </div>
+          <div>
+             <p className="text-[9px] font-bold opacity-40 uppercase mb-1">Descrição Hero (PT / EN)</p>
+             <div className="space-y-2">
+               <Textarea value={selectedDashboard.copy.heroDescription.pt} onChange={e => updateSelectedDashboard(d => ({ ...d, copy: { ...d.copy, heroDescription: { ...d.copy.heroDescription, pt: e.target.value } } }))} className="bg-background/50 text-[10px] min-h-[60px]" />
+               <Textarea value={selectedDashboard.copy.heroDescription.en} onChange={e => updateSelectedDashboard(d => ({ ...d, copy: { ...d.copy, heroDescription: { ...d.copy.heroDescription, en: e.target.value } } }))} className="bg-background/50 text-[10px] min-h-[60px]" />
+             </div>
+          </div>
+        </div>
 
-            <div className="space-y-4">
-              <div>
-                <p className="readable-label text-xs font-semibold mb-2">{getLocalizedText(copy.countryLabel, lang)}</p>
-                <Select value={selectedCountryId} onValueChange={setSelectedCountryId}>
-                  <SelectTrigger className="panel-field">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {catalog.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {getLocalizedText(item.countryName, lang)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-30 pt-4">Métricas de Impacto</h3>
+        <div className="space-y-3">
+           <div>
+             <p className="text-[9px] font-bold opacity-40 uppercase mb-1">Valor Principal</p>
+             <Input value={selectedDashboard.impact.value} onChange={e => updateSelectedDashboard(d => ({ ...d, impact: { ...d.impact, value: e.target.value } }))} className="bg-background/50 text-[11px]" />
+           </div>
+           <div>
+             <p className="text-[9px] font-bold opacity-40 uppercase mb-1">Descrição Impacto (PT / EN)</p>
+             <div className="space-y-2">
+                <Input value={selectedDashboard.impact.description.pt} onChange={e => updateSelectedDashboard(d => ({ ...d, impact: { ...d.impact, description: { ...d.impact.description, pt: e.target.value } } }))} className="bg-background/50 text-[11px]" />
+                <Input value={selectedDashboard.impact.description.en} onChange={e => updateSelectedDashboard(d => ({ ...d, impact: { ...d.impact, description: { ...d.impact.description, en: e.target.value } } }))} className="bg-background/50 text-[11px]" />
+             </div>
+           </div>
+        </div>
 
-              <div>
-                <p className="readable-label text-xs font-semibold mb-2">{getLocalizedText(copy.yearLabel, lang)}</p>
-                <Select value={yearSelectValue} onValueChange={setActiveView}>
-                  <SelectTrigger className="panel-field">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {selectedDashboard.years.map((year) => (
-                      <SelectItem key={year.id} value={year.id}>
-                        {year.label}
-                      </SelectItem>
-                    ))}
-                    {hasMultipleYears ? (
-                      <SelectItem value={COMPARE_VIEW_ID}>
-                        {getLocalizedText(compareLabel, lang)}
-                      </SelectItem>
-                    ) : null}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="readable-label text-xs font-semibold mb-2">
-                    {getLocalizedText(copy.languageLabel, lang)}
-                  </p>
-                  <Select value={lang} onValueChange={(value) => setLang(value as Locale)}>
-                    <SelectTrigger className="panel-field">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {languageOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label[lang]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <p className="readable-label text-xs font-semibold mb-2">{getLocalizedText(copy.themeLabel, lang)}</p>
-                  <Select value={theme} onValueChange={(value) => setTheme(value as ThemeMode)}>
-                    <SelectTrigger className="panel-field">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {themeOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label[lang]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div>
-                <p className="readable-label text-xs font-semibold mb-2">
-                  {getLocalizedText(copy.exportFormatLabel, lang)}
-                </p>
-                <Select value={format} onValueChange={(value) => setFormat(value as ExportFormat)}>
-                  <SelectTrigger className="panel-field">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {exportOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <button
-                onClick={exportDashboard}
-                disabled={isExporting}
-                className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                {getLocalizedText(copy.exportLabel, lang)} {format.toUpperCase()}
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-30 pt-4">Definições do Ano</h3>
+        <div className="space-y-3">
+           <div>
+              <p className="text-[9px] font-bold opacity-40 uppercase mb-1">Tipo de Relatório</p>
+              <Select value={currentYear.reportType ?? 'annual'} onValueChange={v => updateCurrentYear(y => ({ ...y, reportType: v as ReportType }))}>
+                <SelectTrigger className="panel-field"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(['annual', 'midyear', 'quarterly'] as ReportType[]).map(rt => <SelectItem key={rt} value={rt}>{getLocalizedText(reportTypeLabels[rt], lang)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+           </div>
+           <div className="flex items-center justify-between p-2 rounded-lg bg-foreground/5">
+              <span className="text-[10px] font-bold opacity-50 uppercase">Campus Único</span>
+              <button onClick={() => updateCurrentYear(y => ({ ...y, singleSchoolCampus: !y.singleSchoolCampus }))} className={`w-8 h-4 rounded-full transition-colors relative ${currentYear.singleSchoolCampus ? 'bg-primary' : 'bg-foreground/20'}`}>
+                <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-transform ${currentYear.singleSchoolCampus ? 'left-4.5' : 'left-0.5'}`} />
               </button>
-            </div>
+           </div>
+        </div>
 
-              <div className="mt-6 pt-5 border-t border-border/60">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <h3 className="text-sm font-bold text-foreground">
-                  {getLocalizedText(copy.editorTitle, lang)}
-                </h3>
-                <span className="readable-meta text-[10px] font-mono uppercase tracking-[0.2em]">FORM</span>
-              </div>
+        <div className="pt-6 flex flex-col gap-2">
+           <button onClick={resetJsonChanges} className="w-full h-9 rounded-lg border border-border/40 text-[9px] font-bold uppercase tracking-widest opacity-40 hover:opacity-100 transition-opacity">Repor Valores Originais</button>
+           {editorStatus && <p className="text-[10px] text-green-500 text-center">{editorStatus}</p>}
+           {exportError && <p className="text-[10px] text-red-500 text-center">{exportError}</p>}
+        </div>
+      </div>
+    </div>
+  );
 
-              <p className="readable-copy text-xs mb-3">
-                {lang === 'pt'
-                  ? 'Preencha os campos abaixo para adaptar o infográfico sem editar JSON.'
-                  : 'Fill in the fields below to adapt the infographic without editing JSON.'}
-              </p>
+  return (
+    <div className={`min-h-screen flex flex-col lg:flex-row transition-colors duration-500 font-sans ${theme === 'dark' ? 'bg-[#0f1115] text-[#e0e0e0]' : 'bg-[#f8f9fb] text-[#1a1c21]'}`}>
+      <div className="fixed inset-0 pointer-events-none opacity-[0.05]">
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/20 blur-[150px] rounded-full animate-pulse" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-green-500/10 blur-[150px] rounded-full animate-pulse-slow" />
+      </div>
 
-              <Input
-                value={selectedDashboard.programName}
-                onChange={(event) =>
-                  updateSelectedDashboard((dashboard) => ({
-                    ...dashboard,
-                    programName: event.target.value,
-                  }))
-                }
-                className="mb-3 bg-background/70 text-sm"
-              />
+      {!urlConfig.exportMode && (
+        <>
+          <AnimatePresence>
+            {isPanelOpen && (
+              <>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsPanelOpen(false)} className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-sm lg:hidden" />
+                <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 25 }} className="fixed inset-y-0 left-0 z-[70] w-full max-w-[300px] bg-background border-r border-border/60 p-6 overflow-y-auto lg:hidden">
+                  <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/10">
+                    <img src={logoSrc} className="h-6 w-auto" alt="Logo" />
+                    <button onClick={() => setIsPanelOpen(false)} className="p-2 text-foreground/40 hover:text-foreground"><X size={20} /></button>
+                  </div>
+                  {renderEditorContent()}
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
 
-              <div className="space-y-4 max-h-[780px] overflow-y-auto pr-1">
-                <div className="rounded-2xl border border-border/60 bg-background/50 p-3 space-y-3">
-                  <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">
-                    {lang === 'pt' ? 'Identidade' : 'Identity'}
-                  </p>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Country PT</p>
-                    <Input
-                      value={selectedDashboard.countryName.pt}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          countryName: { ...dashboard.countryName, pt: event.target.value },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Country EN</p>
-                    <Input
-                      value={selectedDashboard.countryName.en}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          countryName: { ...dashboard.countryName, en: event.target.value },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Location PT</p>
-                    <Input
-                      value={selectedDashboard.copy.location.pt}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          copy: {
-                            ...dashboard.copy,
-                            location: { ...dashboard.copy.location, pt: event.target.value },
-                          },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Location EN</p>
-                    <Input
-                      value={selectedDashboard.copy.location.en}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          copy: {
-                            ...dashboard.copy,
-                            location: { ...dashboard.copy.location, en: event.target.value },
-                          },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">{lang === 'pt' ? 'Descrição PT' : 'Description PT'}</p>
-                    <Textarea
-                      value={selectedDashboard.copy.heroDescription.pt}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          copy: {
-                            ...dashboard.copy,
-                            heroDescription: { ...dashboard.copy.heroDescription, pt: event.target.value },
-                          },
-                        }))
-                      }
-                      className="min-h-[90px] bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">{lang === 'pt' ? 'Descrição EN' : 'Description EN'}</p>
-                    <Textarea
-                      value={selectedDashboard.copy.heroDescription.en}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          copy: {
-                            ...dashboard.copy,
-                            heroDescription: { ...dashboard.copy.heroDescription, en: event.target.value },
-                          },
-                        }))
-                      }
-                      className="min-h-[90px] bg-background/70"
-                    />
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-border/60 bg-background/50 p-3 space-y-3">
-                  <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">
-                    {lang === 'pt' ? 'Impacto' : 'Impact'}
-                  </p>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">{lang === 'pt' ? 'Valor principal' : 'Main value'}</p>
-                    <Input
-                      value={selectedDashboard.impact.value}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          impact: { ...dashboard.impact, value: event.target.value },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Impact PT</p>
-                    <Input
-                      value={selectedDashboard.impact.description.pt}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          impact: {
-                            ...dashboard.impact,
-                            description: { ...dashboard.impact.description, pt: event.target.value },
-                          },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">Impact EN</p>
-                    <Input
-                      value={selectedDashboard.impact.description.en}
-                      onChange={(event) =>
-                        updateSelectedDashboard((dashboard) => ({
-                          ...dashboard,
-                          impact: {
-                            ...dashboard.impact,
-                            description: { ...dashboard.impact.description, en: event.target.value },
-                          },
-                        }))
-                      }
-                      className="bg-background/70"
-                    />
-                  </div>
-                </div>
-
-                {/* ── Year editor section ─────────────────────────────── */}
-                <div className="rounded-2xl border border-border/60 bg-background/50 p-3 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">
-                      {lang === 'pt' ? 'Ano atual' : 'Current year'} · {selectedYear.label}
-                    </p>
-                    {/* single-school badge */}
-                    {(selectedYear.singleSchoolCampus === true || selectedYear.schools.length <= 1) && (
-                      <span className="text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full"
-                        style={{ background: 'rgba(245,197,24,0.15)', color: '#F5C518' }}>
-                        {lang === 'pt' ? '1 escola' : '1 school'}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Report type */}
-                  <div>
-                    <p className="text-xs text-foreground/55 mb-1">
-                      {lang === 'pt' ? 'Tipo de relatório' : 'Report type'}
-                    </p>
-                    <Select
-                      value={selectedYear.reportType ?? 'annual'}
-                      onValueChange={(value) =>
-                        updateCurrentYear((year) => ({ ...year, reportType: value as ReportType }))
-                      }
-                    >
-                      <SelectTrigger className="panel-field">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(['annual', 'quarterly', 'midyear'] as ReportType[]).map((rt) => (
-                          <SelectItem key={rt} value={rt}>
-                            {getLocalizedText(reportTypeLabels[rt], lang)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Quarter picker — only when quarterly */}
-                  {selectedYear.reportType === 'quarterly' && (
-                    <div>
-                      <p className="text-xs text-foreground/55 mb-1">
-                        {lang === 'pt' ? 'Trimestre' : 'Quarter'}
-                      </p>
-                      <Select
-                        value={String(selectedYear.quarter ?? 1)}
-                        onValueChange={(value) =>
-                          updateCurrentYear((year) => ({ ...year, quarter: Number(value) as 1 | 2 | 3 | 4 }))
-                        }
-                      >
-                        <SelectTrigger className="panel-field">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {([1, 2, 3, 4] as const).map((q) => (
-                            <SelectItem key={q} value={String(q)}>
-                              {getLocalizedText(quarterLabels[q], lang)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  {/* Single-school-campus toggle */}
-                  <div className="flex items-center justify-between rounded-xl bg-background/40 px-3 py-2.5">
-                    <div>
-                      <p className="text-xs font-semibold text-foreground/80">
-                        {lang === 'pt' ? 'Campus com 1 escola' : 'Single-school campus'}
-                      </p>
-                      <p className="text-[10px] text-foreground/40 mt-0.5">
-                        {lang === 'pt'
-                          ? 'Força layout de 1 coluna e oculta Visão Combinada'
-                          : 'Forces 1-column layout and hides Combined View'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={Boolean(selectedYear.singleSchoolCampus)}
-                      onClick={() =>
-                        updateCurrentYear((year) => ({
-                          ...year,
-                          singleSchoolCampus: !year.singleSchoolCampus,
-                        }))
-                      }
-                      className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ml-3"
-                      style={{
-                        background: selectedYear.singleSchoolCampus
-                          ? '#F5C518'
-                          : 'color-mix(in srgb, var(--foreground), transparent 85%)',
-                      }}
-                    >
-                      <span
-                        className="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
-                        style={{
-                          transform: selectedYear.singleSchoolCampus ? 'translateX(24px)' : 'translateX(4px)',
-                        }}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Schools */}
-                  {selectedYear.schools.map((school) => (
-                    <div key={school.id} className="rounded-xl border border-border/50 p-3 space-y-3">
-                      <div>
-                        <p className="text-xs text-foreground/55 mb-1">{lang === 'pt' ? 'Nome da escola' : 'School name'}</p>
-                        <Input
-                          value={school.name}
-                          onChange={(event) =>
-                            updateCurrentYear((year) => ({
-                              ...year,
-                              schools: year.schools.map((item) =>
-                                item.id === school.id ? { ...item, name: event.target.value } : item,
-                              ),
-                            }))
-                          }
-                          className="bg-background/70"
-                        />
-                      </div>
-                      <div>
-                        <p className="text-xs text-foreground/55 mb-1">{lang === 'pt' ? 'Total de alunos' : 'Total students'}</p>
-                        <Input
-                          type="number"
-                          value={school.totalStudents}
-                          onChange={(event) =>
-                            updateCurrentYear((year) => ({
-                              ...year,
-                              schools: year.schools.map((item) =>
-                                item.id === school.id ? { ...item, totalStudents: Number(event.target.value || 0) } : item,
-                              ),
-                            }))
-                          }
-                          className="bg-background/70"
-                        />
-                      </div>
-                      {school.metrics.map((metric) => (
-                        <div key={metric.id} className="grid grid-cols-2 gap-3 rounded-xl bg-background/40 p-3">
-                          <div className="col-span-2">
-                            <p className="text-xs font-semibold text-foreground/65">{getLocalizedText(metric.label, lang)}</p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-foreground/55 mb-1">Start %</p>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={metric.start.percentage}
-                              onChange={(event) =>
-                                updateCurrentYear((year) => ({
-                                  ...year,
-                                  schools: year.schools.map((item) =>
-                                    item.id === school.id
-                                      ? {
-                                          ...item,
-                                          metrics: item.metrics.map((entry) =>
-                                            entry.id === metric.id
-                                              ? {
-                                                  ...entry,
-                                                  start: { ...entry.start, percentage: Number(event.target.value || 0) },
-                                                }
-                                              : entry,
-                                          ),
-                                        }
-                                      : item,
-                                  ),
-                                }))
-                              }
-                              className="bg-background/70"
-                            />
-                          </div>
-                          <div>
-                            <p className="text-xs text-foreground/55 mb-1">Start n</p>
-                            <Input
-                              type="number"
-                              value={metric.start.number}
-                              onChange={(event) =>
-                                updateCurrentYear((year) => ({
-                                  ...year,
-                                  schools: year.schools.map((item) =>
-                                    item.id === school.id
-                                      ? {
-                                          ...item,
-                                          metrics: item.metrics.map((entry) =>
-                                            entry.id === metric.id
-                                              ? {
-                                                  ...entry,
-                                                  start: { ...entry.start, number: Number(event.target.value || 0) },
-                                                }
-                                              : entry,
-                                          ),
-                                        }
-                                      : item,
-                                  ),
-                                }))
-                              }
-                              className="bg-background/70"
-                            />
-                          </div>
-                          {metric.end ? (
-                            <>
-                              <div>
-                                <p className="text-xs text-foreground/55 mb-1">End %</p>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  value={metric.end.percentage}
-                                  onChange={(event) =>
-                                    updateCurrentYear((year) => ({
-                                      ...year,
-                                      schools: year.schools.map((item) =>
-                                        item.id === school.id
-                                          ? {
-                                              ...item,
-                                              metrics: item.metrics.map((entry) =>
-                                                entry.id === metric.id && entry.end
-                                                  ? {
-                                                      ...entry,
-                                                      end: { ...entry.end, percentage: Number(event.target.value || 0) },
-                                                    }
-                                                  : entry,
-                                              ),
-                                            }
-                                          : item,
-                                      ),
-                                    }))
-                                  }
-                                  className="bg-background/70"
-                                />
-                              </div>
-                              <div>
-                                <p className="text-xs text-foreground/55 mb-1">End n</p>
-                                <Input
-                                  type="number"
-                                  value={metric.end.number}
-                                  onChange={(event) =>
-                                    updateCurrentYear((year) => ({
-                                      ...year,
-                                      schools: year.schools.map((item) =>
-                                        item.id === school.id
-                                          ? {
-                                              ...item,
-                                              metrics: item.metrics.map((entry) =>
-                                                entry.id === metric.id && entry.end
-                                                  ? {
-                                                      ...entry,
-                                                      end: { ...entry.end, number: Number(event.target.value || 0) },
-                                                    }
-                                                  : entry,
-                                              ),
-                                            }
-                                          : item,
-                                      ),
-                                    }))
-                                  }
-                                  className="bg-background/70"
-                                />
-                              </div>
-                            </>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-
-                {editorStatus ? <p className="text-xs text-green-500">{editorStatus}</p> : null}
-                {exportError ? <p className="text-xs text-red-500">{exportError}</p> : null}
-
-                <div className="grid grid-cols-1 gap-3">
-                  <button
-                    onClick={resetJsonChanges}
-                    className="h-10 rounded-xl border border-border bg-background/70 text-foreground text-sm font-bold"
-                  >
-                    {getLocalizedText(copy.resetChanges, lang)}
-                  </button>
-                </div>
-              </div>
-            </div>
+          <aside className="hidden lg:block w-[320px] shrink-0 border-r border-border/10 bg-background/20 backdrop-blur-xl h-screen sticky top-0 overflow-y-auto p-6 scrollbar-hide">
+             <div className="flex items-center gap-2 mb-8 pb-4 border-b border-border/10">
+               <img src={logoSrc} className="h-7 w-auto" alt="Logo" />
+               <span className="text-[10px] font-black opacity-30 tracking-[0.3em] uppercase">Admin Console</span>
+             </div>
+             {renderEditorContent()}
           </aside>
-          ) : null}
+        </>
+      )}
 
-          <div
-            ref={dashboardRef}
-            data-export-root="true"
-            data-export-ready="true"
-            className="relative rounded-[32px] border border-border/60 bg-background/90 overflow-hidden shadow-[0_24px_120px_rgba(0,0,0,0.18)]"
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,107,74,0.10),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(74,144,217,0.10),transparent_32%)]" />
-            <div className="relative z-10 px-4 sm:px-6 lg:px-10 py-8 pb-20">
-              <motion.header
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8"
-              >
-                <div className="flex items-center gap-4">
-                  <img src={logoSrc} alt="LifeChild logo" className="h-14 w-auto object-contain" />
-                  <div>
-                    <p className="editorial-kicker text-[10px]">
-                      {copy.orgTag}
-                    </p>
-                    <h1 className="editorial-title text-2xl md:text-3xl">
-                      {getLocalizedText(copy.nutritionTitle, lang)}
-                    </h1>
-                    <p className="readable-label text-xs mt-1">
-                      {getLocalizedText(copy.location, lang)}
-                    </p>
-                  </div>
+      <main className="flex-1 relative z-10 w-full min-w-0">
+        {!urlConfig.exportMode && (
+          <div className="lg:hidden flex items-center justify-between px-4 h-14 border-b border-border/5 bg-background/40 backdrop-blur-md sticky top-0 z-40">
+            <img src={logoSrc} className="h-6 w-auto" alt="Logo" />
+            <button onClick={() => setIsPanelOpen(true)} className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20"><Settings size={20} /></button>
+          </div>
+        )}
+
+        <div className={`p-4 md:p-10 max-w-[1500px] mx-auto ${urlConfig.exportMode ? 'p-0' : ''}`}>
+          <div ref={dashboardRef} data-export-root="true" data-export-ready="true" className="relative rounded-[32px] md:rounded-[48px] border border-border/40 bg-background/80 overflow-hidden shadow-[0_32px_120px_rgba(0,0,0,0.15)] transition-all duration-700">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,107,74,0.12),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(34,197,94,0.10),transparent_40%)]" />
+            <DotGridBg opacity="opacity-[0.02]" />
+
+            <div className="relative z-10 px-5 md:px-12 py-10 pb-24">
+              <header className="flex flex-col sm:flex-row items-center justify-between gap-8 mb-16">
+                <div className="flex items-center gap-6">
+                   <img src={logoSrc} className="h-16 w-auto object-contain drop-shadow-sm" alt="Logo" />
+                   <div>
+                     <p className="text-[10px] font-black tracking-[0.4em] opacity-40 uppercase mb-1">{copy.orgTag}</p>
+                     <h1 className="text-3xl md:text-4xl font-black tracking-tighter leading-none">{getLocalizedText(copy.nutritionTitle, lang)}</h1>
+                     <p className="text-sm font-medium opacity-50 mt-2">{getLocalizedText(copy.location, lang)}</p>
+                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="editorial-kicker text-[10px]">
-                    {getLocalizedText(copy.reportLabel, lang)}
-                  </p>
-                  <p className="text-primary font-bold text-sm">{copy.reportRange}</p>
-                  <p className="editorial-note text-[10px]">
-                    {getLocalizedText(copy.verifiedLine, lang)}
-                  </p>
+                <div className="text-right hidden sm:block">
+                  <p className="text-[10px] font-black opacity-30 uppercase tracking-[0.2em] mb-1">{getLocalizedText(copy.reportLabel, lang)}</p>
+                  <p className="text-2xl font-black text-primary tracking-tighter">{copy.reportRange}</p>
+                  <p className="text-[9px] font-bold opacity-30 mt-1 uppercase tracking-widest">{getLocalizedText(copy.verifiedLine, lang)}</p>
                 </div>
-              </motion.header>
-
-              <div className="w-full h-px editorial-rule mb-8" />
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.05, duration: 0.5 }}
-                className="mb-6"
-              >
-                <p className="editorial-kicker text-xs mb-2">
-                  {getLocalizedText(copy.heroEyebrow, lang)}
-                </p>
-                <h2 className="editorial-title text-3xl md:text-5xl max-w-3xl">
-                  {getLocalizedText(copy.heroTitle, lang)}
-                </h2>
-                <p className="editorial-subtitle text-sm md:text-base mt-3 max-w-2xl">
-                  {getLocalizedText(copy.heroDescription, lang)}
-                </p>
-              </motion.div>
+              </header>
 
               <ImpactBanner dashboard={selectedDashboard} lang={lang} />
 
-              <div className="flex gap-2 mt-10 mb-6 flex-wrap">
-                {selectedDashboard.years.map((year) => {
-                  const rtLabel = getLocalizedText(reportTypeLabels[year.reportType ?? 'annual'], lang);
-                  const qLabel = year.reportType === 'quarterly' && year.quarter
-                    ? ` · ${getLocalizedText(quarterLabels[year.quarter], lang)}`
-                    : '';
-                  const isSingle = year.singleSchoolCampus === true || year.schools.length <= 1;
-                  return (
-                    <button
-                      key={year.id}
-                      onClick={() => setActiveView(year.id)}
-                      className="px-5 py-2 rounded-full text-sm font-bold transition-all duration-200 flex items-center gap-2"
-                      style={{
-                        background: activeView === year.id ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
-                        color: activeView === year.id ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
-                        border: activeView === year.id ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
-                      }}
-                    >
-                      {year.label}
-                      {/* report-type badge */}
-                      <span
-                        className="hidden md:inline text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full"
-                        style={{
-                          background: activeView === year.id ? 'rgba(255,255,255,0.18)' : 'color-mix(in srgb, var(--foreground), transparent 88%)',
-                          color: activeView === year.id ? 'rgba(255,255,255,0.85)' : 'color-mix(in srgb, var(--foreground), transparent 40%)',
-                        }}
-                      >
-                        {rtLabel}{qLabel}
-                      </span>
-                      {/* single-school badge */}
-                      {isSingle && (
-                        <span
-                          className="hidden md:inline text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full"
-                          style={{
-                            background: activeView === year.id ? 'rgba(255,200,80,0.25)' : 'rgba(245,197,24,0.12)',
-                            color: activeView === year.id ? '#F5C518' : '#F5C518aa',
-                          }}
-                        >
-                          {lang === 'pt' ? '1 escola' : '1 school'}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {hasMultipleYears ? (
-                  <button
-                    onClick={() => setActiveView(COMPARE_VIEW_ID)}
-                    className="px-5 py-2 rounded-full text-sm font-bold transition-all duration-200"
-                    style={{
-                      background: isComparisonView ? 'var(--primary)' : 'color-mix(in srgb, var(--foreground), transparent 93%)',
-                      color: isComparisonView ? 'var(--primary-foreground)' : 'color-mix(in srgb, var(--foreground), transparent 45%)',
-                      border: isComparisonView ? 'none' : '1px solid color-mix(in srgb, var(--foreground), transparent 88%)',
-                    }}
-                  >
+              <div className="flex gap-2.5 mt-16 mb-10 flex-wrap">
+                {selectedDashboard.years.map(y => (
+                  <button key={y.id} onClick={() => setActiveView(y.id)} 
+                    className={`px-6 py-2.5 rounded-2xl text-xs font-black transition-all duration-300 tracking-wider ${activeView === y.id ? 'bg-primary text-white shadow-xl shadow-primary/25 scale-105' : 'bg-foreground/[0.04] hover:bg-foreground/[0.08] opacity-60'}`}>
+                    {y.label}
+                  </button>
+                ))}
+                {hasMultipleYears && (
+                  <button onClick={() => setActiveView(COMPARE_VIEW_ID)}
+                    className={`px-6 py-2.5 rounded-2xl text-xs font-black transition-all duration-300 tracking-wider ${isComparisonView ? 'bg-primary text-white shadow-xl shadow-primary/25 scale-105' : 'bg-foreground/[0.04] hover:bg-foreground/[0.08] opacity-60'}`}>
                     {getLocalizedText(compareLabel, lang)}
                   </button>
-                ) : null}
+                )}
               </div>
 
               <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeView}
-                  initial={{ opacity: 0, x: 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -18 }}
-                  transition={{ duration: 0.35 }}
-                >
-                  {isComparisonView && hasMultipleYears ? (
-                    <>
-                      <div className="flex items-center gap-3 mb-5">
-                        <span className="editorial-kicker text-xs">
-                          {getLocalizedText(compareLabel, lang)}
-                        </span>
-                        <div className="flex-1 h-px editorial-rule" />
-                      </div>
-
-                      <div className={`grid gap-6 ${selectedDashboard.years.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'} mb-8`}>
-                        {selectedDashboard.years.map((year, index) => {
-                          const summaryMetric = buildYearSummaryMetric(year);
-
-                          if (!summaryMetric) {
-                            return null;
-                          }
-
-                          return (
-                            <NutritionCard
-                              key={year.id}
-                              title={getLocalizedText(summaryMetric.label, lang)}
-                              color={summaryMetric.color}
-                              icon={iconMap[summaryMetric.icon]}
-                              startPct={summaryMetric.start.percentage}
-                              endPct={summaryMetric.end?.percentage}
-                              startCount={summaryMetric.start.number}
-                              endCount={summaryMetric.end?.number}
-                              totalStudents={totalStudentsForYear(year)}
-                              schoolName={year.label}
-                              delay={0.08 * (index + 1)}
-                              showComparison={Boolean(summaryMetric.end)}
-                              compact
-                              t={t}
-                            />
-                          );
-                        })}
-                      </div>
-
-                      <ComparisonChart
-                        title={
-                          lang === 'pt'
-                            ? 'Comparação de anos · Indicador principal (%)'
-                            : 'Year comparison · Main indicator (%)'
-                        }
-                        data={selectedDashboard.years
-                          .map((year) => {
-                            const summaryMetric = buildYearSummaryMetric(year);
-                            if (!summaryMetric) return null;
-
-                            return {
-                              name: year.label,
-                              inicio: summaryMetric.start.percentage,
-                              fim: summaryMetric.end?.percentage,
-                              color: summaryMetric.color,
-                            };
-                          })
-                          .filter(Boolean) as { name: string; inicio: number; fim?: number; color: string }[]}
-                        showEnd={selectedDashboard.years.some((year) => Boolean(buildYearSummaryMetric(year)?.end))}
-                        delay={0.2}
-                        t={t}
-                      />
-                    </>
+                <motion.div key={activeView} initial={{ opacity: 0, scale: 0.99, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                  {isComparisonView ? (
+                    <div className="space-y-10">
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                          {selectedDashboard.years.map(y => {
+                             const m = buildYearSummaryMetric(y);
+                             return m ? <NutritionCard key={y.id} title={getLocalizedText(m.label, lang)} color={m.color} icon={iconMap[m.icon]} startPct={m.start.percentage} endPct={m.end?.percentage} startCount={m.start.number} endCount={m.end?.number} totalStudents={totalStudentsForYear(y)} schoolName={y.label} t={t} /> : null;
+                          })}
+                       </div>
+                    </div>
                   ) : (
-                    <>
-                      <div className="flex items-center gap-3 mb-5">
-                        <span className="editorial-kicker text-xs">
-                          {selectedYear.label} · {getLocalizedText(selectedYear.sectionLabel, lang)}
-                        </span>
-                        <div className="flex-1 h-px editorial-rule" />
-                      </div>
-
-                      <div className={`grid gap-8 ${hasMultipleSchools ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
-                        {selectedYear.schools.map((school) => (
-                          <div key={school.id} className="min-w-0">
-                            <div className="flex items-center gap-3 mb-5">
-                              <span className="editorial-kicker text-xs">
-                                {selectedYear.label} · {school.name}
-                              </span>
-                              <div className="flex-1 h-px editorial-rule" />
-                            </div>
-
-                            <div
-                              className={`grid gap-5 ${
-                                school.metrics.length === 1
-                                  ? 'grid-cols-1'
-                                  : school.metrics.length === 2
-                                    ? 'grid-cols-1 md:grid-cols-2'
-                                    : 'grid-cols-1 md:grid-cols-2'
-                              }`}
-                            >
-                              {school.metrics.map((metric, index) => (
-                                <NutritionCard
-                                  key={metric.id}
-                                  title={getLocalizedText(metric.label, lang)}
-                                  color={metric.color}
-                                  icon={iconMap[metric.icon]}
-                                  startPct={metric.start.percentage}
-                                  endPct={metric.end?.percentage}
-                                  startCount={metric.start.number}
-                                  endCount={metric.end?.number}
-                                  totalStudents={school.totalStudents}
-                                  schoolName={school.name}
-                                  delay={0.08 * (index + 1)}
-                                  showComparison={Boolean(metric.end)}
-                                  compact
-                                  t={t}
-                                />
-                              ))}
-                            </div>
+                    <div className="space-y-10">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                        {currentYear.schools.map((s, i) => (
+                          <div key={i} className="space-y-10 group">
+                             <div className="flex items-center gap-4">
+                                <span className="text-[11px] font-black opacity-30 tracking-[0.4em] uppercase">{currentYear.label} · {s.name}</span>
+                                <div className="flex-1 h-px bg-foreground/10 group-hover:bg-primary/20 transition-colors" />
+                             </div>
+                             <div className="grid grid-cols-1 gap-8">
+                               {s.metrics.map((m, j) => (
+                                 <NutritionCard key={j} title={getLocalizedText(m.label, lang)} color={m.color} icon={iconMap[m.icon]} startPct={m.start.percentage} endPct={m.end?.percentage} startCount={m.start.number} endCount={m.end?.number} totalStudents={s.totalStudents} schoolName={s.name} t={t} />
+                               ))}
+                             </div>
                           </div>
                         ))}
                       </div>
 
-                      {showCombinedSection ? (
-                        <>
-                          <div className="flex items-center gap-3 mb-5">
-                            <span className="editorial-kicker text-xs">
-                              {selectedYear.label} · {getLocalizedText(copy.combinedSection, lang)}
-                            </span>
-                            <div className="flex-1 h-px editorial-rule" />
-                          </div>
+                      {showCombinedSection && (
+                        <div className="space-y-8 pt-16 border-t border-border/5">
+                           <div className="flex items-center gap-4">
+                              <span className="text-[11px] font-black opacity-30 tracking-[0.4em] uppercase">{currentYear.label} · Visão Combinada</span>
+                              <div className="flex-1 h-px bg-foreground/10" />
+                           </div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                             {currentYear.combinedMetrics?.map((m, i) => (
+                               <NutritionCard key={i} title={getLocalizedText(m.label, lang)} color={m.color} icon={iconMap[m.icon]} startPct={m.start.percentage} endPct={m.end?.percentage} startCount={m.start.number} endCount={m.end?.number} totalStudents={totalStudentsForYear(currentYear)} schoolName="Combo" t={t} />
+                             ))}
+                           </div>
+                        </div>
+                      )}
 
-                          <div className={`grid gap-5 mb-8 ${showComparisonChart ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px]' : 'grid-cols-1'}`}>
-                            <div
-                              className={`grid gap-5 ${
-                                combinedMetrics.length > 1
-                                  ? 'grid-cols-1 md:grid-cols-2'
-                                  : 'grid-cols-1'
-                              }`}
-                            >
-                              {combinedMetrics.map((metric, index) => (
-                                <NutritionCard
-                                  key={metric.id}
-                                  title={getLocalizedText(metric.label, lang)}
-                                  color={metric.color}
-                                  icon={iconMap[metric.icon]}
-                                  startPct={metric.start.percentage}
-                                  endPct={metric.end?.percentage}
-                                  startCount={metric.start.number}
-                                  endCount={metric.end?.number}
-                                  totalStudents={selectedYear.schools.reduce((sum, school) => sum + school.totalStudents, 0)}
-                                  schoolName={selectedYear.combinedSchoolName ?? selectedDashboard.programName}
-                                  delay={0.2 + index * 0.08}
-                                  showComparison={Boolean(metric.end)}
-                                  compact
-                                  t={t}
-                                />
-                              ))}
-                            </div>
-
-                            {showComparisonChart ? (
-                              <ComparisonChart
-                                title={getLocalizedText(selectedYear.comparisonTitle, lang)}
-                                data={selectedYear.comparisonSeries.map((series) => ({
-                                  name: getLocalizedText(series.name, lang),
-                                  inicio: series.start,
-                                  fim: series.end,
-                                  color: series.color,
-                                }))}
-                                showEnd={selectedYear.comparisonShowEnd}
-                                delay={0.3}
-                                t={t}
-                              />
-                            ) : null}
-                          </div>
-                        </>
-                      ) : showComparisonChart ? (
-                        <>
-                          <div className="flex items-center gap-3 mb-5">
-                            <span className="editorial-kicker text-xs">
-                              {selectedYear.label} · {getLocalizedText(selectedYear.sectionLabel, lang)}
-                            </span>
-                            <div className="flex-1 h-px editorial-rule" />
-                          </div>
-                          <ComparisonChart
-                            title={getLocalizedText(selectedYear.comparisonTitle, lang)}
-                            data={selectedYear.comparisonSeries.map((series) => ({
-                              name: getLocalizedText(series.name, lang),
-                              inicio: series.start,
-                              fim: series.end,
-                              color: series.color,
-                            }))}
-                            showEnd={selectedYear.comparisonShowEnd}
-                            delay={0.3}
-                            t={t}
-                          />
-                        </>
-                      ) : null}
-                    </>
+                      {currentYear.comparisonSeries.length > 0 && (
+                        <div className="pt-16 pb-8">
+                           <ComparisonChart 
+                            title={getLocalizedText(copy.comparative, lang)} 
+                            data={currentYear.comparisonSeries} 
+                            t={t} 
+                            lang={lang}
+                           />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </motion.div>
               </AnimatePresence>
 
-              <GlobalContext
-                lang={lang}
-                t={t}
-                stats={activeGlobalStats}
-              />
+              {/* ── Global Context Section ───────────────────────────────────── */}
+              <div className="mt-24 pt-20 border-t border-border/10">
+                <GlobalContext stats={activeGlobalStats} lang={lang} t={t} />
+              </div>
 
-              <footer className="mt-16 pt-8 border-t border-foreground/8">
-                <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-4">
-                  <div>
-                    <p className="editorial-kicker text-[10px] mb-1">
-                      {getLocalizedText(copy.sources, lang)}
-                    </p>
-                    <p className="readable-copy text-xs">
-                      {getLocalizedText(copy.sourceLine, lang)}
-                    </p>
-                    <p className="editorial-note text-[10px] mt-1">
-                      {getLocalizedText(copy.footerContext, lang)} · {getLocalizedText(selectedDashboard.countryName, lang)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 opacity-70">
-                    <img src={logoSrc} alt="LifeChild logo" className="h-10 w-auto object-contain" />
-                  </div>
-                </div>
+              {/* ── Dashboard Footer ────────────────────────────────────────── */}
+              <footer className="mt-20 pt-10 flex flex-col md:flex-row items-center justify-between gap-8 border-t border-border/5 opacity-40 hover:opacity-100 transition-opacity">
+                 <div className="flex items-center gap-3">
+                   <img src={logoSrc} className="h-6 w-auto grayscale brightness-125" alt="Life Child" />
+                   <p className="text-[10px] font-black uppercase tracking-[0.2em]">© 2026 Life Child International</p>
+                 </div>
+                 <div className="flex gap-6 text-[9px] font-bold uppercase tracking-widest">
+                    <a href="#" className="hover:text-primary transition-colors">Privacy</a>
+                    <a href="#" className="hover:text-primary transition-colors">Terms</a>
+                    <a href="#" className="hover:text-primary transition-colors">Support</a>
+                 </div>
               </footer>
             </div>
+
+            <div className="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-primary via-[#22c55e] to-primary/60" />
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
